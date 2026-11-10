@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+
+import { parseEnvironment } from "../src/config/env.js";
+
+describe("environment configuration", () => {
+  it("uses safe defaults for a local development server", () => {
+    expect(parseEnvironment({})).toEqual({
+      NODE_ENV: "development",
+      PORT: 3000,
+    });
+  });
+
+  it("rejects an invalid port", () => {
+    expect(() => parseEnvironment({ PORT: "70000" })).toThrow(
+      "Invalid environment configuration: PORT.",
+    );
+  });
+
+  it("rejects an unsupported runtime mode", () => {
+    expect(() => parseEnvironment({ NODE_ENV: "local" })).toThrow(
+      "Invalid environment configuration: NODE_ENV.",
+    );
+  });
+});

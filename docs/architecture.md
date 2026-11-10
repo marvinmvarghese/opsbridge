@@ -10,3 +10,7 @@ React dashboard ---------> HTTP API -> PostgreSQL
 ```
 
 The modular-monolith approach keeps local setup and debugging approachable while preserving clear boundaries for applications, resources, agents, metrics, alerts, incidents, and authentication.
+
+## Current database foundation
+
+The API has a reusable Prisma Client configured with PostgreSQL. It validates connectivity with a `SELECT 1` check at startup and closes the client during graceful shutdown. This operational database check is intentionally separate from the HTTP `/health` endpoint, which reports only whether the API process can handle requests.

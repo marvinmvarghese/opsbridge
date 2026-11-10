@@ -1,19 +1,34 @@
-const DEFAULT_PORT = 3000;
+import "dotenv/config";
+import { z } from "zod";
 
-function readPort(value: string | undefined): number {
-  if (value === undefined || value === "") {
-    return DEFAULT_PORT;
+const environmentSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+  DATABASE_URL: z
+    .url()
+    .refine((value) => value.startsWith("postgresql://"), {
+      message: "DATABASE_URL must use the postgresql:// scheme.",
+    })
+    .optional(),
+});
+
+export type Environment = z.infer<typeof environmentSchema>;
+
+export function parseEnvironment(values: NodeJS.ProcessEnv): Environment {
+  const parsed = environmentSchema.safeParse(values);
+
+  if (!parsed.success) {
+    const fields = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
+    throw new Error(`Invalid environment configuration: ${fields}.`);
   }
 
-  const port = Number(value);
-
-  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-    throw new Error("PORT must be an integer between 1 and 65535.");
-  }
-
-  return port;
+  return parsed.data;
 }
 
+const configuration = parseEnvironment(process.env);
+
 export const env = {
-  port: readPort(process.env.PORT),
+  nodeEnv: configuration.NODE_ENV,
+  port: configuration.PORT,
+  databaseUrl: configuration.DATABASE_URL,
 };

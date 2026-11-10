@@ -39,3 +39,7 @@ curl http://localhost:3000/health
 ```
 
 Run `npm test` for the endpoint test. Use `npm run build && npm start` to run the compiled production build.
+
+Copy `backend/.env.example` to `backend/.env` to set local runtime values. See [docs/environment-setup.md](docs/environment-setup.md) for the supported variables.
+
+For the local PostgreSQL service and Prisma connectivity commands, see [docs/database-setup.md](docs/database-setup.md).

@@ -10,3 +10,5 @@ API endpoint contracts are documented alongside their implementation. The curren
   "service": "opsbridge-api"
 }
 ```
+
+This endpoint describes the HTTP API process only. PostgreSQL connectivity is checked separately at startup and with `npm run db:check`; a database outage must not be represented as a healthy database merely because the API process is responding.
