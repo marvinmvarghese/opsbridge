@@ -4,7 +4,7 @@ OpsBridge is a local-first cloud operations and infrastructure monitoring MVP. I
 
 ## Current status
 
-Phase 1 and Phase 2 are complete: the development environment has been inspected and the monorepo foundation is in place. The first functional milestone, `GET /health`, is intentionally deferred to Phase 3.
+Phase 3 is complete: the backend exposes a tested operational health endpoint. Database, authentication, and domain APIs have deliberately not been introduced yet.
 
 ## Planned structure
 
@@ -23,3 +23,19 @@ docs/                Architecture, API, data, setup, and testing docs
 - A local PostgreSQL installation
 
 See [docs/requirements.md](docs/requirements.md) and [docs/architecture.md](docs/architecture.md) for the initial design.
+
+## Run the API
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+The API listens on `http://localhost:3000` unless `PORT` is set. Check it with:
+
+```bash
+curl http://localhost:3000/health
+```
+
+Run `npm test` for the endpoint test. Use `npm run build && npm start` to run the compiled production build.
