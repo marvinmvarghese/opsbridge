@@ -5,6 +5,8 @@ import { env } from "./config/env.js";
 
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { authRouter } from "./modules/auth/auth.js";
+import { applicationsRouter } from "./modules/applications/applications.js";
+import { resourcesRouter } from "./modules/resources/resources.js";
 
 export const app = express();
 
@@ -19,6 +21,8 @@ app.get("/health", (_request, response) => {
 });
 
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, skip: () => env.nodeEnv === "test" }), authRouter);
+app.use("/api/applications", applicationsRouter);
+app.use("/api/resources", resourcesRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

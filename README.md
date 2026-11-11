@@ -4,7 +4,7 @@ OpsBridge is a local-first cloud operations and infrastructure monitoring MVP. I
 
 ## Current status
 
-Phase 3 is complete: the backend exposes a tested operational health endpoint. Database, authentication, and domain APIs have deliberately not been introduced yet.
+Stages 1–3 are complete: the backend has a PostgreSQL/Prisma schema, JWT authentication with role-based access, and tested application and infrastructure-resource APIs. Monitoring agents, metrics, alerts, incidents, and any frontend remain intentionally out of scope.
 
 ## Planned structure
 
