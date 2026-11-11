@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { MetricChart } from "../components/MetricChart";
 import { PageTitle, Pagination, State } from "../components/Layout";
 import { api, type Application, type Page, type Resource } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { useAuth } from "../lib/auth-context";
 
 const environments = ["DEVELOPMENT", "STAGING", "PRODUCTION"];
 type Metric = { id: string; metricType: string; value: number; recordedAt: string };

@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Layout } from "./components/Layout";
-import { useAuth } from "./lib/auth";
+import { useAuth } from "./lib/auth-context";
 import { LoginPage, RegisterPage } from "./pages/Auth";
 import { DashboardPage } from "./pages/Dashboard";
 import { ApplicationsPage, ApplicationDetail } from "./pages/Applications";

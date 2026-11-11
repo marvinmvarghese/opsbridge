@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useState } from "react";
 import { PageTitle, Pagination, State } from "../components/Layout";
 import { api, type Incident, type Page } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { useAuth } from "../lib/auth-context";
 
 const statuses = ["OPEN", "ACKNOWLEDGED", "INVESTIGATING", "RESOLVED"];
 const severities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];

@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { useAuth } from "../lib/auth";
+import { useAuth } from "../lib/auth-context";
 
 const links = [["/", "Dashboard"], ["/applications", "Applications"], ["/resources", "Resources"], ["/incidents", "Incidents"], ["/alert-rules", "Alert rules"], ["/agents", "Agents"]];
 export function Layout() { const { session, logout } = useAuth(); return <div className="shell"><aside><h1>OpsBridge</h1><p>{session?.user.role}</p><nav>{links.map(([to, label]) => <NavLink key={to} to={to} end={to === "/"}>{label}</NavLink>)}</nav><button onClick={logout}>Log out</button></aside><main><Outlet /></main></div>; }

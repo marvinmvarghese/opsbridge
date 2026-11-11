@@ -2,7 +2,7 @@ import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageTitle, Pagination, State } from "../components/Layout";
 import { api, type Page, type Resource } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { useAuth } from "../lib/auth-context";
 
 type Agent = { id: string; resourceId: string; status: string; lastSeenAt?: string | null; createdAt: string };
 export function AgentsPage() { const { session } = useAuth(); const client = useQueryClient(); const [page, setPage] = useState(1); const [token, setToken] = useState<string | null>(null); const resources = useQuery({ queryKey: ["resource-options"], queryFn: () => api<Page<Resource>>("/api/resources?pageSize=100", session!.token) }); const agents = useQuery({ queryKey: ["agents", page], queryFn: () => api<Page<Agent>>(`/api/agents?page=${page}&pageSize=20`, session!.token) }); const provision = useMutation({ mutationFn: (resourceId: string) => api<{ data: Agent & { token: string } }>("/api/agents", session!.token, { method: "POST", body: JSON.stringify({ resourceId }) }), onSuccess: (response) => { setToken(response.data.token); client.invalidateQueries({ queryKey: ["agents"] }); } }); const revoke = useMutation({ mutationFn: (id: string) => api(`/api/agents/${id}/revoke`, session!.token, { method: "POST" }), onSuccess: () => client.invalidateQueries({ queryKey: ["agents"] }) }); function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); provision.mutate(String(new FormData(event.currentTarget).get("resourceId"))); }

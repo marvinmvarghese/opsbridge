@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { PageTitle, Pagination, State } from "../components/Layout";
 import { api, type Application, type Page } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { useAuth } from "../lib/auth-context";
 
 const environments = ["DEVELOPMENT", "STAGING", "PRODUCTION"];
 export function ApplicationsPage() { const { session } = useAuth(); const client = useQueryClient(); const [page, setPage] = useState(1); const [search, setSearch] = useState(""); const [environment, setEnvironment] = useState(""); const [showForm, setShowForm] = useState(false); const query = useQuery({ queryKey: ["applications", page, search, environment], queryFn: () => api<Page<Application>>(`/api/applications?page=${page}&pageSize=20${search ? `&search=${encodeURIComponent(search)}` : ""}${environment ? `&environment=${environment}` : ""}`, session!.token) }); const create = useMutation({ mutationFn: (body: object) => api("/api/applications", session!.token, { method: "POST", body: JSON.stringify(body) }), onSuccess: () => { client.invalidateQueries({ queryKey: ["applications"] }); setShowForm(false); } }); function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = new FormData(event.currentTarget); create.mutate({ name: form.get("name"), environment: form.get("environment"), baseUrl: form.get("baseUrl"), healthCheckPath: form.get("healthCheckPath") || "/health", description: form.get("description") || null }); }
