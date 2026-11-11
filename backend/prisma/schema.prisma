@@ -6,3 +6,221 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+  VIEWER
+}
+
+enum Environment {
+  DEVELOPMENT
+  STAGING
+  PRODUCTION
+}
+
+enum AgentStatus {
+  ACTIVE
+  INACTIVE
+  REVOKED
+}
+
+enum MetricType {
+  CPU_USAGE
+  MEMORY_USAGE
+  DISK_USAGE
+}
+
+enum AlertRuleScope {
+  GLOBAL
+  RESOURCE
+  APPLICATION
+  APPLICATION_RESOURCE
+}
+
+enum AlertOperator {
+  GREATER_THAN
+  GREATER_THAN_OR_EQUAL
+  LESS_THAN
+  LESS_THAN_OR_EQUAL
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IncidentStatus {
+  OPEN
+  ACKNOWLEDGED
+  INVESTIGATING
+  RESOLVED
+}
+
+enum IncidentEventType {
+  CREATED
+  ACKNOWLEDGED
+  INVESTIGATING
+  RESOLVED
+  RECOVERED
+  NOTE
+}
+
+model User {
+  id             String          @id @default(uuid()) @db.Uuid
+  email          String          @unique
+  passwordHash   String
+  name           String
+  role           UserRole        @default(VIEWER)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(6)
+  incidentEvents IncidentEvent[]
+}
+
+model Application {
+  id              String                @id @default(uuid()) @db.Uuid
+  name            String
+  description     String?
+  environment     Environment
+  baseUrl         String
+  healthCheckPath String                @default("/health")
+  archivedAt      DateTime?             @db.Timestamptz(6)
+  createdAt       DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @db.Timestamptz(6)
+  resourceLinks   ApplicationResource[]
+  alertRules      AlertRule[]
+  incidents       Incident[]
+
+  @@unique([name, environment])
+  @@index([environment, archivedAt])
+}
+
+model InfrastructureResource {
+  id               String                @id @default(uuid()) @db.Uuid
+  name             String
+  hostname         String
+  operatingSystem  String
+  environment      Environment
+  location         String?
+  archivedAt       DateTime?             @db.Timestamptz(6)
+  createdAt        DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime              @updatedAt @db.Timestamptz(6)
+  applicationLinks ApplicationResource[]
+  agents           Agent[]
+  metrics          Metric[]
+  alertRules       AlertRule[]
+  incidents        Incident[]
+
+  @@unique([hostname, environment])
+  @@index([environment, operatingSystem, archivedAt])
+}
+
+model ApplicationResource {
+  id            String                 @id @default(uuid()) @db.Uuid
+  applicationId String                 @db.Uuid
+  resourceId    String                 @db.Uuid
+  linkedAt      DateTime               @default(now()) @db.Timestamptz(6)
+  unlinkedAt    DateTime?              @db.Timestamptz(6)
+  application   Application            @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  resource      InfrastructureResource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+
+  @@unique([applicationId, resourceId])
+  @@index([resourceId, unlinkedAt])
+}
+
+model Agent {
+  id         String                 @id @default(uuid()) @db.Uuid
+  resourceId String                 @db.Uuid
+  tokenHash  String
+  status     AgentStatus            @default(ACTIVE)
+  lastSeenAt DateTime?              @db.Timestamptz(6)
+  createdAt  DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime               @updatedAt @db.Timestamptz(6)
+  resource   InfrastructureResource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  metrics    Metric[]
+
+  @@index([resourceId, status])
+}
+
+model Metric {
+  id             String                 @id @default(uuid()) @db.Uuid
+  resourceId     String                 @db.Uuid
+  agentId        String                 @db.Uuid
+  metricType     MetricType
+  value          Decimal                @db.Decimal(7, 3)
+  unit           String
+  recordedAt     DateTime               @db.Timestamptz(6)
+  receivedAt     DateTime               @default(now()) @db.Timestamptz(6)
+  idempotencyKey String
+  resource       InfrastructureResource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  agent          Agent                  @relation(fields: [agentId], references: [id], onDelete: Restrict)
+
+  @@unique([agentId, idempotencyKey, metricType])
+  @@index([resourceId, metricType, recordedAt])
+  @@index([agentId, recordedAt])
+}
+
+model AlertRule {
+  id              String                  @id @default(uuid()) @db.Uuid
+  name            String
+  description     String?
+  scope           AlertRuleScope
+  metricType      MetricType
+  operator        AlertOperator
+  threshold       Decimal                 @db.Decimal(7, 3)
+  durationSeconds Int
+  severity        Severity
+  enabled         Boolean                 @default(true)
+  resourceId      String?                 @db.Uuid
+  applicationId   String?                 @db.Uuid
+  createdAt       DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime                @updatedAt @db.Timestamptz(6)
+  resource        InfrastructureResource? @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  application     Application?            @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  incidents       Incident[]
+
+  @@index([scope, enabled, metricType])
+  @@index([resourceId])
+  @@index([applicationId])
+}
+
+model Incident {
+  id               String                  @id @default(uuid()) @db.Uuid
+  title            String
+  description      String?
+  severity         Severity
+  status           IncidentStatus          @default(OPEN)
+  resourceId       String?                 @db.Uuid
+  applicationId    String?                 @db.Uuid
+  alertRuleId      String?                 @db.Uuid
+  deduplicationKey String?
+  startedAt        DateTime                @db.Timestamptz(6)
+  acknowledgedAt   DateTime?               @db.Timestamptz(6)
+  resolvedAt       DateTime?               @db.Timestamptz(6)
+  createdAt        DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime                @updatedAt @db.Timestamptz(6)
+  resource         InfrastructureResource? @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  application      Application?            @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  alertRule        AlertRule?              @relation(fields: [alertRuleId], references: [id], onDelete: Restrict)
+  events           IncidentEvent[]
+
+  @@index([status, createdAt])
+  @@index([resourceId, status])
+  @@index([applicationId, status])
+  @@index([severity, status])
+}
+
+model IncidentEvent {
+  id          String            @id @default(uuid()) @db.Uuid
+  incidentId  String            @db.Uuid
+  eventType   IncidentEventType
+  message     String
+  actorUserId String?           @db.Uuid
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+  incident    Incident          @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  actorUser   User?             @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([incidentId, createdAt])
+}

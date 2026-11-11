@@ -4,11 +4,11 @@ import { env } from "../config/env.js";
 import { PrismaClient } from "../generated/prisma/client.js";
 
 function requireDatabaseUrl(): string {
-  if (!env.databaseUrl) {
+  const databaseUrl = env.nodeEnv === "test" ? env.testDatabaseUrl : env.databaseUrl;
+  if (!databaseUrl) {
     throw new Error("DATABASE_URL is required for database operations.");
   }
-
-  return env.databaseUrl;
+  return databaseUrl;
 }
 
 const globalForPrisma = globalThis as typeof globalThis & {

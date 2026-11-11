@@ -1,0 +1,3 @@
+import { describe, expect, it } from "vitest";
+import { parsePagination, pageMeta } from "../src/utils/pagination.js";
+describe("pagination", () => { it("uses bounded defaults and calculates metadata", () => { const page = parsePagination({}); expect(page).toMatchObject({ page: 1, pageSize: 20, skip: 0, take: 20 }); expect(pageMeta(45, page)).toEqual({ page: 1, pageSize: 20, total: 45, totalPages: 3 }); }); it("accepts page boundaries and rejects unbounded requests", () => { expect(parsePagination({ page: "2", pageSize: "100" })).toMatchObject({ skip: 100, take: 100 }); expect(() => parsePagination({ page: 0 })).toThrow("Invalid pagination"); expect(() => parsePagination({ pageSize: 101 })).toThrow("Invalid pagination"); }); });

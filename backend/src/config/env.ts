@@ -10,6 +10,19 @@ const environmentSchema = z.object({
       message: "DATABASE_URL must use the postgresql:// scheme.",
     })
     .optional(),
+  SHADOW_DATABASE_URL: z
+    .url()
+    .refine((value) => value.startsWith("postgresql://"), {
+      message: "SHADOW_DATABASE_URL must use the postgresql:// scheme.",
+    })
+    .optional(),
+  TEST_DATABASE_URL: z
+    .url()
+    .refine((value) => value.startsWith("postgresql://"), {
+      message: "TEST_DATABASE_URL must use the postgresql:// scheme.",
+    })
+    .optional(),
+  JWT_SECRET: z.string().min(32).optional(),
 });
 
 export type Environment = z.infer<typeof environmentSchema>;
@@ -31,4 +44,7 @@ export const env = {
   nodeEnv: configuration.NODE_ENV,
   port: configuration.PORT,
   databaseUrl: configuration.DATABASE_URL,
+  shadowDatabaseUrl: configuration.SHADOW_DATABASE_URL,
+  testDatabaseUrl: configuration.TEST_DATABASE_URL,
+  jwtSecret: configuration.JWT_SECRET,
 };

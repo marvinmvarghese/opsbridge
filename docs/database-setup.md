@@ -14,15 +14,18 @@ The application connects as the restricted `opsbridge_app` role to the `opsbridg
 
 ## Prisma
 
-Prisma has been configured with the PostgreSQL provider, but this checkpoint deliberately defines **no models, database tables, or migrations**. The generated Prisma Client is derived from `prisma/schema.prisma` and is not committed.
+Prisma is configured with PostgreSQL and the initial schema migration. The generated Prisma Client is derived from `prisma/schema.prisma` and is not committed.
 
 ```bash
 cd backend
 npm run prisma:generate
 npm run db:check
+npm run db:seed
 ```
 
 `db:check` executes a lightweight `SELECT 1`. It prints a generic failure message and exits non-zero when the database is unreachable, without revealing the connection string.
+
+Prisma Migrate uses a separate `opsbridge_shadow` database because the application role intentionally cannot create databases. Automated schema tests use `opsbridge_test`; tests never clean or reset `opsbridge_dev`.
 
 ## Connection string
 

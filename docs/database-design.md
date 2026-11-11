@@ -1,6 +1,6 @@
-# Database design — revised Stage 1 proposal (awaiting final approval)
+# Database design — Stage 1 implemented
 
-This is a design-only proposal. It does not change PostgreSQL, the Prisma schema, or the running backend.
+The initial Prisma schema and reviewed PostgreSQL migration are implemented. API modules, authentication, alert evaluation, and incident workflows remain later stages.
 
 ## Entity relationship diagram
 
@@ -22,7 +22,7 @@ Incident (1) ──────────────────────�
 
 ## Prisma model proposal
 
-This is a blueprint, not the pending `schema.prisma` implementation. IDs are UUID strings, timestamps are PostgreSQL `timestamptz`, and all relations use restrictive delete actions.
+The implemented schema follows this blueprint. IDs are UUID strings, timestamps are PostgreSQL `timestamptz`, and all relations use restrictive delete actions.
 
 ```prisma
 enum UserRole { ADMIN OPERATOR VIEWER }
@@ -219,7 +219,7 @@ For alert-driven incidents, the evaluator derives `deduplicationKey` from scope 
 
 ## Custom PostgreSQL migration SQL
 
-Prisma cannot fully express partial indexes or the cross-column scope check. The initial migration will append these reviewed statements:
+Prisma cannot fully express partial indexes or the cross-column scope check. The initial migration appends these reviewed statements:
 
 ```sql
 CREATE UNIQUE INDEX "Agent_one_active_per_resource"
@@ -243,11 +243,8 @@ ALTER TABLE "AlertRule" ADD CONSTRAINT "AlertRule_scope_targets"
 
 The future evaluator will create an incident and its initial event in one transaction and treat a partial-unique conflict as an already-active incident.
 
-## Migration implementation plan (not yet executed)
+## Migration record
 
-1. Replace the empty Prisma schema with these approved enums/models.
-2. Generate a named initial migration without applying it.
-3. Append and review the three custom SQL constraints above.
-4. Apply only to `opsbridge_dev` after confirming it is empty.
-5. Regenerate Prisma Client; run schema, type, and connection checks.
-6. Add separately reviewed, clearly labelled development seed data and isolated database tests.
+`20261110044614_init_opsbridge_schema` is applied to `opsbridge_dev` and isolated `opsbridge_test`. It includes Prisma-generated tables, foreign keys, standard indexes, plus the reviewed custom PostgreSQL constraints above.
+
+`npm run db:seed` creates clearly labelled development applications, resources, active associations, and an alert rule. It is idempotent and creates no credentials, agents, metrics, or incidents.

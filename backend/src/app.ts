@@ -1,10 +1,15 @@
 import express from "express";
+import cors from "cors";
+import rateLimit from "express-rate-limit";
+import { env } from "./config/env.js";
 
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
+import { authRouter } from "./modules/auth/auth.js";
 
 export const app = express();
 
-app.use(express.json());
+app.use(cors({ origin: false }));
+app.use(express.json({ limit: "100kb" }));
 
 app.get("/health", (_request, response) => {
   response.status(200).json({
@@ -12,6 +17,8 @@ app.get("/health", (_request, response) => {
     service: "opsbridge-api",
   });
 });
+
+app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, skip: () => env.nodeEnv === "test" }), authRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
