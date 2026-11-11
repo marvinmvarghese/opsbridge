@@ -9,6 +9,9 @@ import { applicationsRouter } from "./modules/applications/applications.js";
 import { resourcesRouter } from "./modules/resources/resources.js";
 import { agentsRouter } from "./modules/agents/agents.js";
 import { metricsRouter, resourceMetricsRouter } from "./modules/metrics/metrics.js";
+import { incidentsRouter } from "./modules/incidents/incidents.js";
+import { dashboardRouter } from "./modules/dashboard/dashboard.js";
+import { checkDatabaseConnection } from "./database/connection.js";
 
 export const app = express();
 
@@ -21,6 +24,8 @@ app.get("/health", (_request, response) => {
     service: "opsbridge-api",
   });
 });
+app.get("/health/live", (_request, response) => response.json({ status: "live", service: "opsbridge-api" }));
+app.get("/health/ready", async (_request, response) => { const status = await checkDatabaseConnection(); response.status(status.connected ? 200 : 503).json(status.connected ? { status: "ready", service: "opsbridge-api" } : { status: "not_ready", service: "opsbridge-api" }); });
 
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, skip: () => env.nodeEnv === "test" }), authRouter);
 app.use("/api/applications", applicationsRouter);
@@ -28,6 +33,8 @@ app.use("/api/resources", resourcesRouter);
 app.use("/api/resources/:resourceId/metrics", resourceMetricsRouter);
 app.use("/api/agents", agentsRouter);
 app.use("/api/metrics", metricsRouter);
+app.use("/api/incidents", incidentsRouter);
+app.use("/api/dashboard", dashboardRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

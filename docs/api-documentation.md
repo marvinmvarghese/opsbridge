@@ -200,3 +200,22 @@ History accepts optional `metricType`, `start`, and `end` ISO UTC timestamps plu
 ```
 
 `GET /api/metrics/summary` requires `resourceId` and accepts the same type/date filters. It returns count, average, minimum, maximum, and first/last collection timestamps grouped by metric type. Omitting a date boundary uses a bounded 24-hour window ending now; `start` after `end` returns `400`.
+
+## Alerts, incidents, and operations
+
+After each committed metric batch, the in-process evaluator loads enabled rules that apply to the resource. It supports all stored scopes (`GLOBAL`, `RESOURCE`, `APPLICATION`, `APPLICATION_RESOURCE`), comparison operators, severity, and `durationSeconds`. Samples are evaluated by `recordedAt`, not arrival time, so out-of-order telemetry cannot reset or trigger a threshold incorrectly. A violation must remain continuous for the rule duration. The existing partial unique index permits only one active incident per rule/target, including under concurrent evaluation.
+
+An active incident recovers only after two consecutive healthy samples after its start; recovery sets it to `RESOLVED` and records a `RECOVERED` event. Missing/stale telemetry is reported as an unhealthy resource in the dashboard. The stale interval is `TELEMETRY_STALE_AFTER_SECONDS`, defaulting to 300 seconds.
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/incidents` | Any authenticated role | List incidents with `status`, `severity`, `applicationId`, `resourceId`, pagination filters |
+| GET | `/api/incidents/:id` | Any authenticated role | Get one incident and ordered event history |
+| PATCH | `/api/incidents/:id` | ADMIN, OPERATOR | Set `ACKNOWLEDGED`, `INVESTIGATING`, or `RESOLVED` |
+| GET | `/api/dashboard/summary` | Any authenticated role | Operational counts, recent incidents, and resource health |
+| GET | `/health/live` | Public | API process liveness |
+| GET | `/health/ready` | Public | PostgreSQL readiness |
+
+Incident updates are transaction-safe and create an `IncidentEvent` with the acting user. Valid manual transitions are `OPEN → ACKNOWLEDGED/INVESTIGATING/RESOLVED`, `ACKNOWLEDGED → INVESTIGATING/RESOLVED`, and `INVESTIGATING → RESOLVED`; all others return `409`.
+
+`GET /api/dashboard/summary` returns `totalApplications`, `totalResources`, `healthyResources`, `unhealthyResources`, `activeIncidents`, severity counts, ten `recentIncidents`, and the applied stale threshold. A resource is healthy only when it has an `ACTIVE` agent with `lastSeenAt` inside that threshold. `/health/live` does not use the database; `/health/ready` returns `503` if PostgreSQL cannot be queried.

@@ -6,6 +6,7 @@ import { requireAgentAuth } from "../../middleware/agent-auth.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { AppError } from "../../middleware/error-handler.js";
 import { pageMeta, parsePagination } from "../../utils/pagination.js";
+import { evaluateResource } from "../alerts/evaluator.js";
 
 const id = z.string().uuid();
 const timestamp = z.string().datetime({ offset: true }).transform((value, context) => { const date = new Date(value); if (Number.isNaN(date.valueOf())) { context.addIssue({ code: "custom", message: "Invalid timestamp." }); return z.NEVER; } return date; });
@@ -36,6 +37,7 @@ metricsRouter.post("/ingest", requireAgentAuth, async (request, response, next) 
       await tx.agent.update({ where: { id: active.id }, data: { lastSeenAt: new Date() } });
       return { accepted: created.count, duplicates: input.metrics.length - created.count };
     });
+    await evaluateResource(input.resourceId);
     response.status(201).json({ data: result });
   } catch (error) { next(error); }
 });

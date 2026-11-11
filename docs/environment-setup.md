@@ -13,6 +13,7 @@ cp .env.example .env
 | --- | --- | --- | --- |
 | `NODE_ENV` | No | `development` | Runtime mode: `development`, `test`, or `production`. |
 | `PORT` | No | `3000` | HTTP port, constrained to 1–65535. |
+| `TELEMETRY_STALE_AFTER_SECONDS` | No | `300` | 30–86,400 seconds before an ACTIVE agent is dashboard-unhealthy. |
 | `DATABASE_URL` | For database work | — | PostgreSQL connection string. |
 | `SHADOW_DATABASE_URL` | For `prisma migrate dev` | — | Dedicated Prisma shadow database. |
 | `TEST_DATABASE_URL` | For schema tests | — | Isolated test database; never point this at development data. |

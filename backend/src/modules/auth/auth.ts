@@ -31,4 +31,3 @@ authRouter.post("/login", async (request, response, next) => { try {
   response.json({ data: { user: publicUser(user), accessToken: token(user) } });
 } catch (error) { if (error instanceof z.ZodError) next(new AppError(400, "Invalid login input.", error.flatten())); else next(error); } });
 authRouter.get("/me", requireAuth, (request, response) => response.json({ data: request.auth }));
-authRouter.get("/admin-check", requireAuth, requireRole(UserRole.ADMIN), (_request, response) => response.json({ data: { authorized: true } }));

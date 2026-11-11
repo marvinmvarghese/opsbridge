@@ -7,6 +7,7 @@ describe("environment configuration", () => {
     expect(parseEnvironment({})).toEqual({
       NODE_ENV: "development",
       PORT: 3000,
+      TELEMETRY_STALE_AFTER_SECONDS: 300,
     });
   });
 
