@@ -36,3 +36,9 @@ Metric batches validate before the transaction. In the transaction, `createMany(
 The API invokes a small in-process evaluator after each committed ingestion batch. It selects enabled rules applicable to the resource, orders stored samples by `recordedAt`, detects sustained threshold violations, and creates a deduplicated incident plus event in one transaction. The PostgreSQL partial unique incident index is the final concurrency guard. Two consecutive healthy samples resolve an active threshold incident automatically; manual status updates use their own transaction and append immutable history events.
 
 Dashboard resource health is separate from threshold incidents: an active agent whose `lastSeenAt` is older than `TELEMETRY_STALE_AFTER_SECONDS` (300 seconds by default) is unhealthy. `/health/live` is process-only, while `/health/ready` performs the reusable PostgreSQL check.
+
+## Operational completion
+
+Alert rules are now managed at `/api/alert-rules`. Rules are archived and disabled instead of removed, preserving incident references. A lightweight in-process scheduled evaluator checks active, non-archived resources with active agents for stale telemetry every 60 seconds by default. It creates a deduplicated system incident and records automatic recovery after telemetry returns. This scheduler is intentionally simple: it is safe across process restarts through PostgreSQL unique constraints, but it is not a distributed scheduler.
+
+The React dashboard is a separate Vite application using React Router and TanStack Query. It uses memory-only bearer-token state. That avoids persistent storage but does not replace an HttpOnly-cookie/session design for stronger XSS resistance.

@@ -219,3 +219,31 @@ An active incident recovers only after two consecutive healthy samples after its
 Incident updates are transaction-safe and create an `IncidentEvent` with the acting user. Valid manual transitions are `OPEN → ACKNOWLEDGED/INVESTIGATING/RESOLVED`, `ACKNOWLEDGED → INVESTIGATING/RESOLVED`, and `INVESTIGATING → RESOLVED`; all others return `409`.
 
 `GET /api/dashboard/summary` returns `totalApplications`, `totalResources`, `healthyResources`, `unhealthyResources`, `activeIncidents`, severity counts, ten `recentIncidents`, and the applied stale threshold. A resource is healthy only when it has an `ACTIVE` agent with `lastSeenAt` inside that threshold. `/health/live` does not use the database; `/health/ready` returns `503` if PostgreSQL cannot be queried.
+
+## Alert-rule and missing-telemetry operations
+
+All alert-rule endpoints require dashboard JWT authentication. `ADMIN` and `OPERATOR` can mutate rules; `VIEWER` is read-only. Rules validate their scope target exactly and are archived/disabled by `DELETE`, so historical incidents continue to reference their original rule.
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/alert-rules` | ADMIN, OPERATOR | Create a scoped threshold rule |
+| GET | `/api/alert-rules` | Any authenticated role | List rules; accepts `scope`, `enabled`, `includeArchived`, pagination |
+| GET | `/api/alert-rules/:id` | Any authenticated role | Fetch active rule |
+| PATCH | `/api/alert-rules/:id` | ADMIN, OPERATOR | Change threshold, scope, targets, state, or severity |
+| DELETE | `/api/alert-rules/:id` | ADMIN, OPERATOR | Archive and disable the rule |
+
+```json
+{
+  "name": "Production CPU high",
+  "scope": "APPLICATION_RESOURCE",
+  "applicationId": "application-uuid",
+  "resourceId": "resource-uuid",
+  "metricType": "CPU_USAGE",
+  "operator": "GREATER_THAN",
+  "threshold": 85,
+  "durationSeconds": 120,
+  "severity": "HIGH"
+}
+```
+
+For `GLOBAL`, omit both target IDs; for `RESOURCE`, include only `resourceId`; for `APPLICATION`, include only `applicationId`; and for `APPLICATION_RESOURCE`, include an active association for both. A lightweight in-process scheduled check creates one `HIGH` "Monitoring telemetry is stale" incident per active resource if no heartbeat arrives within `TELEMETRY_STALE_AFTER_SECONDS`. It records automatic recovery when telemetry resumes and excludes archived resources.
