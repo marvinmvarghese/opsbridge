@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
 import { prisma } from "../src/database/client.js";
 import { evaluateResource } from "../src/modules/alerts/evaluator.js";
-import { AlertOperator, AlertRuleScope, Environment, IncidentStatus, MetricType, Severity, UserRole } from "../src/generated/prisma/client.js";
+import { Environment, IncidentStatus, MetricType, UserRole } from "../src/generated/prisma/client.js";
 
 const password = "secure-password-123";
 async function clean() { await prisma.$executeRawUnsafe('TRUNCATE TABLE "IncidentEvent", "Metric", "Agent", "ApplicationResource", "AlertRule", "Incident", "Application", "InfrastructureResource", "User" CASCADE'); }
@@ -20,7 +20,7 @@ describe("operational workflow", () => {
     const resource = await request(app).post("/api/resources").set(auth(token)).send({ name: "Operations node", hostname: "operations-01", operatingSystem: "Linux", environment: Environment.PRODUCTION, applicationIds: [application.body.data.id] });
     const resourceId = resource.body.data.id as string;
     const agent = await request(app).post("/api/agents").set(auth(token)).send({ resourceId });
-    await prisma.alertRule.create({ data: { name: "CPU too high", scope: AlertRuleScope.APPLICATION_RESOURCE, applicationId: application.body.data.id, resourceId, metricType: MetricType.CPU_USAGE, operator: AlertOperator.GREATER_THAN, threshold: 80, durationSeconds: 0, severity: Severity.HIGH } });
+    expect((await request(app).post("/api/alert-rules").set(auth(token)).send({ name: "CPU too high", scope: "APPLICATION_RESOURCE", applicationId: application.body.data.id, resourceId, metricType: MetricType.CPU_USAGE, operator: "GREATER_THAN", threshold: 80, durationSeconds: 0, severity: "HIGH" })).status).toBe(201);
     expect((await request(app).post("/api/metrics/ingest").set("X-OpsBridge-Agent-Token", agent.body.data.token).send(point(resourceId, 30, "11111111-1111-4111-8111-111111111111", "2026-11-11T00:00:00.000Z"))).status).toBe(201);
     expect(await prisma.incident.count()).toBe(0);
     expect((await request(app).post("/api/metrics/ingest").set("X-OpsBridge-Agent-Token", agent.body.data.token).send(point(resourceId, 95, "22222222-2222-4222-8222-222222222222", "2026-11-11T00:01:00.000Z"))).status).toBe(201);
