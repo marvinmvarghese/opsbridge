@@ -8,6 +8,7 @@ describe("environment configuration", () => {
       NODE_ENV: "development",
       PORT: 3000,
       TELEMETRY_STALE_AFTER_SECONDS: 300,
+      MISSING_TELEMETRY_EVALUATION_INTERVAL_SECONDS: 60,
     });
   });
 

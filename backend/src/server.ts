@@ -1,6 +1,7 @@
 import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { checkDatabaseConnection, disconnectDatabase } from "./database/connection.js";
+import { startMissingTelemetryScheduler } from "./modules/monitoring/missing-telemetry.js";
 
 const server = app.listen(env.port, () => {
   console.info(`OpsBridge API listening on http://localhost:${env.port}`);
@@ -13,6 +14,7 @@ const server = app.listen(env.port, () => {
     }
   });
 });
+const stopMissingTelemetryScheduler = startMissingTelemetryScheduler(env.telemetryStaleAfterSeconds, env.missingTelemetryEvaluationIntervalSeconds);
 
 let shuttingDown = false;
 
@@ -22,6 +24,7 @@ function shutdown(signal: NodeJS.Signals): void {
   }
 
   shuttingDown = true;
+  stopMissingTelemetryScheduler();
   console.info(`${signal} received; shutting down OpsBridge API.`);
 
   server.close(async (error) => {

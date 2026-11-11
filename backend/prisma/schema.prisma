@@ -173,6 +173,7 @@ model AlertRule {
   durationSeconds Int
   severity        Severity
   enabled         Boolean                 @default(true)
+  archivedAt      DateTime?               @db.Timestamptz(6)
   resourceId      String?                 @db.Uuid
   applicationId   String?                 @db.Uuid
   createdAt       DateTime                @default(now()) @db.Timestamptz(6)
@@ -181,7 +182,7 @@ model AlertRule {
   application     Application?            @relation(fields: [applicationId], references: [id], onDelete: Restrict)
   incidents       Incident[]
 
-  @@index([scope, enabled, metricType])
+  @@index([scope, enabled, archivedAt, metricType])
   @@index([resourceId])
   @@index([applicationId])
 }

@@ -11,6 +11,7 @@ import { agentsRouter } from "./modules/agents/agents.js";
 import { metricsRouter, resourceMetricsRouter } from "./modules/metrics/metrics.js";
 import { incidentsRouter } from "./modules/incidents/incidents.js";
 import { dashboardRouter } from "./modules/dashboard/dashboard.js";
+import { alertRulesRouter } from "./modules/alert-rules/alert-rules.js";
 import { checkDatabaseConnection } from "./database/connection.js";
 
 export const app = express();
@@ -35,6 +36,7 @@ app.use("/api/agents", agentsRouter);
 app.use("/api/metrics", metricsRouter);
 app.use("/api/incidents", incidentsRouter);
 app.use("/api/dashboard", dashboardRouter);
+app.use("/api/alert-rules", alertRulesRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

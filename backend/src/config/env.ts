@@ -5,6 +5,7 @@ const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   TELEMETRY_STALE_AFTER_SECONDS: z.coerce.number().int().min(30).max(86_400).default(300),
+  MISSING_TELEMETRY_EVALUATION_INTERVAL_SECONDS: z.coerce.number().int().min(30).max(86_400).default(60),
   DATABASE_URL: z
     .url()
     .refine((value) => value.startsWith("postgresql://"), {
@@ -45,6 +46,7 @@ export const env = {
   nodeEnv: configuration.NODE_ENV,
   port: configuration.PORT,
   telemetryStaleAfterSeconds: configuration.TELEMETRY_STALE_AFTER_SECONDS,
+  missingTelemetryEvaluationIntervalSeconds: configuration.MISSING_TELEMETRY_EVALUATION_INTERVAL_SECONDS,
   databaseUrl: configuration.DATABASE_URL,
   shadowDatabaseUrl: configuration.SHADOW_DATABASE_URL,
   testDatabaseUrl: configuration.TEST_DATABASE_URL,

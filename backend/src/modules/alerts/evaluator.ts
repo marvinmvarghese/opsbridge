@@ -17,7 +17,7 @@ export async function evaluateResource(resourceId: string): Promise<void> {
   const resource = await prisma.infrastructureResource.findFirst({ where: { id: resourceId, archivedAt: null }, include: { applicationLinks: { where: { unlinkedAt: null, application: { archivedAt: null } }, select: { applicationId: true } } } });
   if (!resource) return;
   const applicationIds = new Set(resource.applicationLinks.map((link) => link.applicationId));
-  const rules = await prisma.alertRule.findMany({ where: { enabled: true } });
+  const rules = await prisma.alertRule.findMany({ where: { enabled: true, archivedAt: null } });
   for (const rule of rules) {
     const applies = rule.scope === AlertRuleScope.GLOBAL || (rule.scope === AlertRuleScope.RESOURCE && rule.resourceId === resourceId) || (rule.scope === AlertRuleScope.APPLICATION && !!rule.applicationId && applicationIds.has(rule.applicationId)) || (rule.scope === AlertRuleScope.APPLICATION_RESOURCE && rule.resourceId === resourceId && !!rule.applicationId && applicationIds.has(rule.applicationId));
     if (!applies) continue;
