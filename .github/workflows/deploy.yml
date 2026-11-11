@@ -1,0 +1,37 @@
+name: Deployment preparation
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Explicitly apply approved infrastructure changes"
+        required: true
+        default: false
+        type: boolean
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: infrastructure/terraform/environments/production } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform init -backend=false
+      - run: terraform validate
+  apply:
+    needs: plan
+    if: github.event.inputs.apply == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=infrastructure/terraform/environments/production init
+      - run: terraform -chdir=infrastructure/terraform/environments/production apply -auto-approve
+      - run: curl --fail --retry 10 --retry-delay 10 "${{ vars.OPSBRIDGE_HEALTH_URL }}/health/ready"
