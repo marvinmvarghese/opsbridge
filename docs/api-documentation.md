@@ -113,3 +113,90 @@ Resource responses include public association data and each agent's `id`, `statu
 `GET /api/resources` supports `page`, `pageSize`, case-insensitive `search` across resource name and hostname, exact `environment`, exact `operatingSystem`, and `includeArchived=true`. It has the same metadata format and limits as application listings. `DELETE` only sets `archivedAt`; agents, metrics, incident relationships, and link history remain intact. Normal reads never return archived resources or archived application associations.
 
 For protected endpoint failures, the API uses `{ "error": { "code", "message", "details"? } }`. Validation failures return `400`, missing resources `404`, permission failures `403`, missing/invalid credentials `401`, and uniqueness conflicts `409`.
+
+## Monitoring agents
+
+Agent-management endpoints require dashboard JWT authentication. `ADMIN` and `OPERATOR` may provision and revoke; any authenticated dashboard role may list or view an agent. Agent responses never contain `tokenHash`.
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/agents` | ADMIN, OPERATOR | Provision an active agent for an active resource |
+| GET | `/api/agents` | Any authenticated role | List agents |
+| GET | `/api/agents/:id` | Any authenticated role | Retrieve an agent |
+| POST | `/api/agents/:id/revoke` | ADMIN, OPERATOR | Permanently revoke an agent credential |
+
+Provision with an active resource UUID:
+
+```json
+POST /api/agents
+{ "resourceId": "resource-uuid" }
+```
+
+The `201` response contains a cryptographically random, opaque `token` exactly once. Store it in the monitoring agent’s protected local configuration; it cannot be retrieved later.
+
+```json
+{
+  "data": {
+    "id": "agent-uuid",
+    "resourceId": "resource-uuid",
+    "status": "ACTIVE",
+    "lastSeenAt": null,
+    "token": "agent-uuid.random-base64url-secret"
+  }
+}
+```
+
+There can be only one `ACTIVE` agent per resource. A second provisioning attempt returns `409`. Revocation changes status to `REVOKED`; it preserves the agent and all collected metrics but prevents future telemetry. `GET /api/agents` accepts bounded `page`/`pageSize`, plus optional `resourceId` and `status` filters.
+
+### Future Python-agent protocol
+
+The Python agent must send its provisioning `token` in this dedicated header, never a dashboard JWT:
+
+```http
+X-OpsBridge-Agent-Token: agent-uuid.random-base64url-secret
+Content-Type: application/json
+```
+
+The server splits the opaque credential to locate the agent, verifies the Argon2id hash of its secret, requires `ACTIVE` status, and rejects archived resources. Credentials must be sent only over HTTPS outside local development and must never be printed in agent logs. Dashboard `Authorization: Bearer` tokens are not accepted for ingestion.
+
+## Metrics ingestion and history
+
+`POST /api/metrics/ingest` uses agent authentication only. It accepts a maximum of three points per batch—one each of `CPU_USAGE`, `MEMORY_USAGE`, and `DISK_USAGE`. Every point currently uses percentage units (`"%"`) and a value from 0 through 100 with at most three decimal places. `recordedAt` must be an ISO-8601 UTC timestamp; the server assigns the separate `receivedAt` timestamp.
+
+```json
+POST /api/metrics/ingest
+{
+  "resourceId": "resource-uuid",
+  "idempotencyKey": "batch-uuid",
+  "metrics": [
+    { "metricType": "CPU_USAGE", "value": 24.5, "unit": "%", "recordedAt": "2026-11-11T00:00:00.000Z" },
+    { "metricType": "MEMORY_USAGE", "value": 50, "unit": "%", "recordedAt": "2026-11-11T00:01:00.000Z" }
+  ]
+}
+```
+
+The supplied `resourceId` must equal the authenticated agent’s resource; cross-resource submission returns `403`. After fully valid ingestion, the agent’s `lastSeenAt` is updated. A batch is atomic: any malformed point, timestamp, duplicate metric type within the batch, or other validation failure returns `400` and writes no metrics or heartbeat. Retry the same complete batch with the same UUID: the per-agent `(idempotencyKey, metricType)` constraint skips existing points safely.
+
+```json
+{ "data": { "accepted": 2, "duplicates": 0 } }
+```
+
+An exact retry can return `{ "accepted": 0, "duplicates": 2 }`; it is still a successful authenticated heartbeat. No credential or token hash is included in any response.
+
+Dashboard JWT authentication is required for historical reads:
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/resources/:resourceId/metrics` | Any authenticated role | Chronological chart points |
+| GET | `/api/metrics/summary` | Any authenticated role | Per-type aggregate overview |
+
+History accepts optional `metricType`, `start`, and `end` ISO UTC timestamps plus bounded `page`/`pageSize` (1–100). It returns ascending `recordedAt` order and normal pagination metadata, suitable for chart series:
+
+```json
+{
+  "data": [{ "id": "metric-uuid", "metricType": "CPU_USAGE", "value": 24.5, "unit": "%", "recordedAt": "2026-11-11T00:00:00.000Z", "receivedAt": "2026-11-11T00:00:02.000Z" }],
+  "meta": { "page": 1, "pageSize": 100, "total": 1, "totalPages": 1 }
+}
+```
+
+`GET /api/metrics/summary` requires `resourceId` and accepts the same type/date filters. It returns count, average, minimum, maximum, and first/last collection timestamps grouped by metric type. Omitting a date boundary uses a bounded 24-hour window ending now; `start` after `end` returns `400`.

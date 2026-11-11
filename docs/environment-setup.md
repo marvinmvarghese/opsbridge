@@ -19,3 +19,5 @@ cp .env.example .env
 | `JWT_SECRET` | For authentication | — | At least 32 random characters for signing one-hour access tokens. |
 
 Replace the placeholder password in `.env.example`; never commit the resulting `.env` file.
+
+Agent provisioning has no additional environment secret. The API creates a unique random credential per agent and stores only its Argon2id hash in PostgreSQL. Protect the one-time credential returned by `POST /api/agents` as a secret in the future monitoring agent’s local configuration; never place it in source control, URLs, or logs.

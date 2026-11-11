@@ -18,3 +18,15 @@ The API has a reusable Prisma Client configured with PostgreSQL. It validates co
 ## Authentication foundation
 
 Stage 2 uses Argon2id password hashes and signed JWT access tokens. The authentication middleware validates signature, issuer, audience, and expiry before attaching the authenticated user role. Authorization is explicit middleware, so future domain routes can declare their allowed roles without duplicating token logic.
+
+## Monitoring data path
+
+Stage 4 adds a separate agent credential path. Provisioning is performed by an authenticated `ADMIN` or `OPERATOR`; the API creates a random secret, persists only its Argon2id hash, and returns the opaque `agentId.secret` credential once. The monitoring agent sends it in `X-OpsBridge-Agent-Token`, not the dashboard JWT header. The API verifies an active agent and its non-archived assigned resource before accepting telemetry.
+
+```text
+Dashboard JWT -> POST /api/agents -> Argon2id token hash + one-time credential
+Python agent -> X-OpsBridge-Agent-Token -> agent authentication -> atomic metric batch
+Dashboard JWT -> historical metric endpoints -> indexed PostgreSQL time-series reads
+```
+
+Metric batches validate before the transaction. In the transaction, `createMany(skipDuplicates)` applies the per-agent batch-key/type idempotency rule and updates `lastSeenAt`; therefore a malformed batch writes nothing, while a retry reports duplicates without duplicating chart points. Historical chart reads use the `(resourceId, metricType, recordedAt)` index, chronological ordering, and a maximum page size of 100.

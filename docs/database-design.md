@@ -194,7 +194,7 @@ model IncidentEvent {
 | `APPLICATION` | `applicationId` only | Every active resource association for that application. |
 | `APPLICATION_RESOURCE` | Both IDs | The named resource while actively associated with the named application. |
 
-The authenticated agent must belong to the metric's resource. Agents generate a UUID `idempotencyKey` per collection batch and reuse it on retries. The unique `(agentId, idempotencyKey, metricType)` constraint makes retries safe.
+The authenticated agent must belong to the metric's resource. Agents generate a UUID `idempotencyKey` per collection batch and reuse it on retries. A Stage 4 batch contains at most one point per metric type, so the unique `(agentId, idempotencyKey, metricType)` constraint makes retries safe. `recordedAt` is supplied by the agent; PostgreSQL assigns `receivedAt`. The API keeps only the Argon2id token hash and never returns it.
 
 For alert-driven incidents, the evaluator derives `deduplicationKey` from scope and concrete target: `resource:<resourceId>`, `application:<applicationId>:resource:<resourceId>`, or `application-resource:<applicationId>:<resourceId>`. Manual incidents have no rule/key.
 
