@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+!.env.compose.example
+.venv
+venv
+__pycache__
+*.log
+infrastructure/terraform/.terraform
+*.tfstate
+*.tfstate.*
