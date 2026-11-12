@@ -19,6 +19,7 @@ cp .env.example .env
 | `SHADOW_DATABASE_URL` | For `prisma migrate dev` | — | Dedicated Prisma shadow database. |
 | `TEST_DATABASE_URL` | For schema tests | — | Isolated test database; never point this at development data. |
 | `JWT_SECRET` | For authentication | — | At least 32 random characters for signing one-hour access tokens. |
+| `CORS_ALLOWED_ORIGINS` | No | `http://localhost:8080` | Comma-separated list of allowed frontend origins for CORS. |
 
 Replace the placeholder password in `.env.example`; never commit the resulting `.env` file.
 

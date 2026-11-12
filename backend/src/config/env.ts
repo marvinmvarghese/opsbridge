@@ -25,6 +25,15 @@ const environmentSchema = z.object({
     })
     .optional(),
   JWT_SECRET: z.string().min(32).optional(),
+  CORS_ALLOWED_ORIGINS: z
+    .string()
+    .default("http://localhost:8080")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((origin) => origin.trim().replace(/\/+$/, ""))
+        .filter((origin) => origin.length > 0)
+    ),
 });
 
 export type Environment = z.infer<typeof environmentSchema>;
@@ -51,4 +60,5 @@ export const env = {
   shadowDatabaseUrl: configuration.SHADOW_DATABASE_URL,
   testDatabaseUrl: configuration.TEST_DATABASE_URL,
   jwtSecret: configuration.JWT_SECRET,
+  corsAllowedOrigins: configuration.CORS_ALLOWED_ORIGINS,
 };

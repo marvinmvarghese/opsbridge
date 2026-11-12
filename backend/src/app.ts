@@ -14,9 +14,26 @@ import { dashboardRouter } from "./modules/dashboard/dashboard.js";
 import { alertRulesRouter } from "./modules/alert-rules/alert-rules.js";
 import { checkDatabaseConnection } from "./database/connection.js";
 
+const allowedOrigins = new Set(env.corsAllowedOrigins);
+
 export const app = express();
 
-app.use(cors({ origin: false }));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) {
+        return callback(null, true);
+      }
+      if (allowedOrigins.has(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-OpsBridge-Agent-Token"],
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: "100kb" }));
 
 app.get("/health", (_request, response) => {

@@ -9,7 +9,18 @@ describe("environment configuration", () => {
       PORT: 3000,
       TELEMETRY_STALE_AFTER_SECONDS: 300,
       MISSING_TELEMETRY_EVALUATION_INTERVAL_SECONDS: 60,
+      CORS_ALLOWED_ORIGINS: ["http://localhost:8080"],
     });
+  });
+
+  it("parses comma-separated CORS allowed origins and strips trailing slashes", () => {
+    const parsed = parseEnvironment({
+      CORS_ALLOWED_ORIGINS: "http://localhost:8080/, https://dashboard.example.com",
+    });
+    expect(parsed.CORS_ALLOWED_ORIGINS).toEqual([
+      "http://localhost:8080",
+      "https://dashboard.example.com",
+    ]);
   });
 
   it("rejects an invalid port", () => {
