@@ -18,3 +18,4 @@ venv/
 # Local tooling
 .DS_Store
 *.log
+.vscode/
