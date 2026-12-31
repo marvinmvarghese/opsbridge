@@ -1,12 +1,20 @@
 # OpsBridge
 
-OpsBridge is a local-first infrastructure monitoring MVP with a Python telemetry agent, TypeScript/Express API, PostgreSQL persistence, alert-driven incidents, and React dashboard.
+OpsBridge monitors CPU, memory, and disk usage across hosts. A Python agent sends readings to a TypeScript/Express API backed by PostgreSQL. Operators use the React dashboard to investigate incidents when usage exceeds a threshold or a host stops reporting.
+
+## Watch the demo
+
+In this 21-second walkthrough, simulated CPU usage on the Demo API Host stays above 85% for more than two minutes. An operator acknowledges the incident and starts investigating. OpsBridge resolves it automatically after two healthy readings.
+
+![OpsBridge dashboard showing a CPU spike, incident acknowledgement, investigation, and automatic recovery](docs/media/opsbridge.gif)
+
+[Open or download the captioned MP4](docs/media/opsbridge.mp4)
 
 ## Current status
 
 The local MVP is implemented: agent collection, JWT/RBAC, catalog APIs, agent provisioning, idempotent metrics, managed alert rules, threshold and missing-telemetry incidents, and dashboard workflows. Docker, CI, and AWS Terraform are prepared; no AWS resources have been created.
 
-## Planned structure
+## Project structure
 
 ```text
 backend/             Node.js + TypeScript + Express API
