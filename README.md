@@ -12,7 +12,15 @@ In this 21-second walkthrough, simulated CPU usage on the Demo API Host stays ab
 
 ## Current status
 
-The local MVP is implemented: agent collection, JWT/RBAC, catalog APIs, agent provisioning, idempotent metrics, managed alert rules, threshold and missing-telemetry incidents, and dashboard workflows. Docker, CI, and AWS Terraform are prepared; no AWS resources have been created.
+The MVP includes agent collection, JWT/RBAC, catalog APIs, agent provisioning, idempotent metrics, managed alert rules, threshold and missing-telemetry incidents, and dashboard workflows.
+
+## Amplify preview
+
+The React dashboard and Express API run as separate Amplify Gen 3 apps in `ap-south-1`. The API uses managed PostgreSQL. Public registration grants VIEWER access to the shared dashboard. Use synthetic telemetry until registration is restricted. The in-process stale telemetry timer runs only while the API process is active.
+
+Run `aws amplifygen3 deploy --env preview` from `backend/` for the API or `frontend/` for the dashboard. Deploy API changes first and check that `/health/ready` returns HTTP 200. The API preview uses a secret `JWT_SECRET` and `CORS_ALLOWED_ORIGINS` set to the dashboard origin. The dashboard preview uses `VITE_API_URL` set to the API origin at build time. Redeploy the affected app after changing these settings.
+
+Local development still uses Prisma migrations and a local database URL. For each schema change, also create a new SQL migration under `backend/migrations/` with `aws amplifygen3 local migration create --description "describe the change"` from `backend/`. Keep tables private to Express and enable row-level security. Amplify applies these migrations on deploy.
 
 ## Project structure
 

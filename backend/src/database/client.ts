@@ -1,4 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
+import { createDatabaseConnector } from "@aws-amplifygen3/db-js";
 
 import { env } from "../config/env.js";
 import { PrismaClient } from "../generated/prisma/client.js";
@@ -15,7 +16,12 @@ const globalForPrisma = globalThis as typeof globalThis & {
   prisma?: PrismaClient;
 };
 
-const adapter = new PrismaPg({ connectionString: requireDatabaseUrl() });
+// Amplify supplies a rotating Postgres token through the connector.
+const adapter = new PrismaPg(
+  process.env.AMPLIFY_BACKEND_BRANCH_ARN && env.nodeEnv !== "test"
+    ? { ...await createDatabaseConnector().pgConfig(), max: 4 }
+    : { connectionString: requireDatabaseUrl() },
+);
 
 export const prisma =
   globalForPrisma.prisma ??

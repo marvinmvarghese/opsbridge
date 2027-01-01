@@ -1,0 +1,9 @@
+/.amplify/
+
+.secrets/
+/amplify.local.json
+.env*
+!.env.example
+.DS_Store
+/src/generated/
+/dist/

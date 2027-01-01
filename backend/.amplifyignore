@@ -1,0 +1,8 @@
+.env*
+.secrets/
+amplify.local.json
+.DS_Store
+dist/
+src/generated/
+tests/
+prisma/seed.ts
