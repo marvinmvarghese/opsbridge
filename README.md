@@ -1,6 +1,36 @@
 # OpsBridge
 
-OpsBridge monitors CPU, memory, and disk usage across hosts. A Python agent sends readings to a TypeScript/Express API backed by PostgreSQL. Operators use the React dashboard to investigate incidents when usage exceeds a threshold or a host stops reporting.
+OpsBridge is an [MIT-licensed](LICENSE) monitoring dashboard. Check an HTTP endpoint, follow a public GitHub Actions workflow, and review failures and recoveries in your browser. The personal workspace runs without an account, cloud subscription, database or API key.
+
+## Try it locally
+
+With Node.js 24 and npm installed, run these commands from the repository root.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the local address printed by Vite. The homepage checks itself automatically.
+
+1. Click **Try a simulated outage**. The local demo endpoint returns HTTP 503.
+2. Click the circular arrow on the example row. The endpoint returns 200. Open **Activity** to see both events. This demo is only available in development.
+3. Choose **Watch GitHub Actions** and save the prefilled public repository or enter your own. Click a run result to open it on GitHub.
+4. Choose **Check an API** for a public, browser-readable HTTPS URL. Use endpoints you control or have permission to check. Never put secrets in a URL.
+
+### What the readings mean
+
+- The browser sends a GET without credentials once per minute per HTTP monitor. A final 2xx response passes. Latency measures time to response headers. A timeout or CORS block is unverified.
+- GitHub checks sample the latest completed run across all workflows and branches every five minutes. Runs between checks can be missed. [GitHub rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) apply.
+- Checks run only with a visible monitor page. The latest 60 samples per monitor are stored in local storage, shared by anyone using this browser profile on this origin. Removing a monitor clears its history. Keep one tab open to avoid duplicate checks.
+- The personal workspace sends requests directly to the configured service. No OpsBridge backend receives the results. Hosted services may have separate costs.
+
+See [Contributing](CONTRIBUTING.md) to help with development.
+
+## Team dashboard
+
+Select **Team sign in** to use the existing authenticated dashboard at `/overview`. This requires the API and database described below. OpsBridge monitors CPU, memory, and disk usage across hosts. A Python agent sends readings to a TypeScript/Express API backed by PostgreSQL. Operators use the React dashboard to investigate incidents when usage exceeds a threshold or a host stops reporting.
 
 ## Watch the demo
 

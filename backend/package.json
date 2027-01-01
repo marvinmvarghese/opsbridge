@@ -32,6 +32,9 @@
     },
     "prisma": {
       "mysql2": "^3.24.7"
+    },
+    "@aws-amplifygen3/auth-js": {
+      "better-auth": "1.7.32"
     }
   },
   "devDependencies": {
